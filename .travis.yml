@@ -12,6 +12,8 @@ script:
   - test/test_with_docker.sh
 
 env:
+  - IMAGE="ubuntu:24.04"
+  - IMAGE="ubuntu:22.04"
   - IMAGE="ubuntu:16.04"
   - IMAGE="fedora:28"
   - IMAGE="debian:8"

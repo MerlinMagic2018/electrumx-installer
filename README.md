@@ -2,7 +2,8 @@ VERY IMPORTANT :
 
 1 - Run the lightningcash node with txindex=1 , rpcserialversion=0 and rpcworkqueue=1024  !!!
 
-2 - Works and tested with Ubuntu 18.04 only !!!
+2 - Works on Ubuntu 16.04, 18.04, 22.04 and 24.04 (22.04/24.04 install into
+    a virtualenv with the system Python; older releases use Python 3.7)
 
 Otherwise I cannot garantee it will work !
 
@@ -23,7 +24,7 @@ is to customise the configuration and to start electrumx.
 ## Usage
 This installs electrumx using the default options:
 
-    wget https://github.com/MerlinMagic2018/electrumx-installer/blob/master/bootstrap.sh -O - | bash
+    wget https://raw.githubusercontent.com/MerlinMagic2018/electrumx-installer/master/bootstrap.sh -O - | bash
 
 You can also set some options if you want more control:
 
@@ -34,21 +35,26 @@ You can also set some options if you want more control:
 
 For example:
 
-    wget https://github.com/MerlinMagic2018/electrumx-installer/blob/master/bootstrap.sh -O - | bash -s - -d /media/ssd/electrum-db
+    wget https://raw.githubusercontent.com/MerlinMagic2018/electrumx-installer/master/bootstrap.sh -O - | bash -s - -d /media/ssd/electrum-db
 
      
 ## Operating System Compatibility
 
-The following operating systems are officially supported and automatically being tested against:
+| OS | How Python is provided |
+|----|------------------------|
+| Ubuntu 24.04 | system Python 3.12, installed into a virtualenv |
+| Ubuntu 22.04 | system Python 3.10, installed into a virtualenv |
+| Ubuntu 18.04 | Python 3.7 |
+| Ubuntu 16.04 | Python 3.6 / Python 3.7 |
+| Debian 8 / 9, CentOS 7, Fedora 28 | Python 3.7 via conda (legacy) |
 
-| OS | Status |
-|----------|---:|
-| Ubuntu 18.04   | [![ubuntu](https://badges.herokuapp.com/travis/bauerj/electrumx-installer?env=IMAGE=%22ubuntu:18.04%22&label=ubuntu:18.04)](https://travis-ci.org/bauerj/electrumx-installer/) |
-| Debian Jessie  | [![debian](https://badges.herokuapp.com/travis/bauerj/electrumx-installer?env=IMAGE=%22debian:8%22&label=debian:8)](https://travis-ci.org/bauerj/electrumx-installer/) |
-| Fedora 29      | [![centos](https://badges.herokuapp.com/travis/bauerj/electrumx-installer?env=IMAGE=%22fedora:28%22&label=fedora:28)](https://travis-ci.org/bauerj/electrumx-installer/) |
-| Ubuntu 16.04   | [![ubuntu](https://badges.herokuapp.com/travis/bauerj/electrumx-installer?env=IMAGE=%22ubuntu:16.04%22&label=ubuntu:16.04)](https://travis-ci.org/bauerj/electrumx-installer/) |
-| CentOS 7       | [![centos](https://badges.herokuapp.com/travis/bauerj/electrumx-installer?env=IMAGE=%22centos:7%22&label=centos:7)](https://travis-ci.org/bauerj/electrumx-installer/) |
-| Debian Stretch | [![debian](https://badges.herokuapp.com/travis/bauerj/electrumx-installer?env=IMAGE=%22debian:9%22&label=debian:9)](https://travis-ci.org/bauerj/electrumx-installer/) |
+`test/test.sh` installs and then runs an update in the image; `test/test_with_docker.sh`
+reports the container's real exit code. Ubuntu 16.04, 18.04, 22.04 and 24.04 are in the
+CI matrix (`.travis.yml`).
+
+Note: on Ubuntu 22.04/24.04 the ElectrumX source must be Python 3.10+ compatible
+(for example `--electrumx-git-url https://github.com/spesmilo/electrumx`). The
+2018-era `electrumx-lnc` tree pins Python 3.6/3.7 and cannot run there.
 
 
 If you prefer a different operating system that's not listed here, see
