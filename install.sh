@@ -7,7 +7,7 @@ NC='\033[0m' # No Color
 
 DB_DIR="/db"
 UPDATE_ONLY=0
-UPDATE_PYTHON=1
+UPDATE_PYTHON=0
 VERBOSE=0
 USE_ROCKSDB=0
 ELECTRUMX_GIT_URL="https://github.com/MerlinMagic2018/electrumx-lnc"
@@ -155,31 +155,30 @@ for _python in python3 python3.7; do
 	fi
 done
 
-if [ $UPDATE_ONLY == 0 ] || [ $UPDATE_PYTHON == 1 ]; then
-	if which electrumx_server > /dev/null 2>&1 && [ $UPDATE_PYTHON == 0 ]; then
-		_error "electrumx is already installed. Use $0 --update to... update." 9
-	fi
-	_status "Installing installer dependencies"
-	install_script_dependencies
-	_status "Adding new user for electrumx"
-	add_user
-	_status "Creating database directory in $DB_DIR"
-	create_db_dir $DB_DIR
+# Reuse the virtualenv created by an earlier install on Ubuntu 22.04/24.04,
+# otherwise updates would try to pip into the externally-managed system Python.
+if [ -x /opt/electrumx-venv/bin/python ]; then
+	python=/opt/electrumx-venv/bin/python
+	USE_VENV=1
+fi
 
-	if [[ $($python -V 2>&1) == *"Python 3.6"* ]] > /dev/null 2>&1 && [ $UPDATE_PYTHON == 0 ]; then
-		_info "Python 3.6 is already installed."
-	elif [[ $($python -V 2>&1) == *"Python 3.7"* ]] > /dev/null 2>&1; then
-		_info "Python 3.7 is already installed."
-	else
-		_status "Installing Python 3.7"
-		python=python3.7
-		install_python37
-		if [[ $($python -V 2>&1) == *"Python 3.7"* ]] > /dev/null 2>&1; then
-			_info "Python 3.7 successfully installed"
-		else
-			_error "Unable to install Python 3.7" 4
-		fi
-	fi
+if [ $UPDATE_ONLY == 0 ] || [ $UPDATE_PYTHON == 1 ]; then
+if which electrumx_server > /dev/null 2>&1 && [ $UPDATE_PYTHON == 0 ]; then
+	_error "electrumx is already installed. Use $0 --update to... update." 9
+fi
+_status "Installing installer dependencies"
+install_script_dependencies
+_status "Adding new user for electrumx"
+add_user
+_status "Creating database directory in $DB_DIR"
+create_db_dir $DB_DIR
+
+# Distribution files provide prepare_python: on legacy releases it installs
+# Python 3.7, on 22.04/24.04 it puts the system Python (>= 3.10) in a venv,
+# because those releases mark the system interpreter as externally managed.
+_status "Preparing Python environment"
+prepare_python
+_info "Using $($python -V 2>&1) ($python)"
 	
 
 	_status "Installing git"
@@ -244,19 +243,20 @@ if [ $UPDATE_ONLY == 0 ] || [ $UPDATE_PYTHON == 1 ]; then
 	_info "electrumx has been installed successfully. Edit /etc/electrumx.conf to configure it."
 else
 	_info "Updating electrumx"
-	i=0
-	while $python -m pip show electrumx; do
-	    $python -m pip uninstall -y electrumx || true
-	    ((i++))
-	    if "$i" -gt 5; then
-	        break
-	    fi
+	# The distribution name differs by ElectrumX generation: 1.x installs as
+	# "electrumx", 2.x (spesmilo) installs as "e-x". Remove whichever is there
+	# instead of assuming one name, otherwise the old package is never replaced.
+	for _dist in electrumx e-x; do
+		if $python -m pip show "$_dist" > /dev/null 2>&1; then
+			_info "Removing previously installed distribution: $_dist"
+			$python -m pip uninstall -y "$_dist" || true
+		fi
 	done
-	if grep '/usr/local/bin/electrumx_server.py' /etc/systemd/system/electrumx.service; then
+	if grep -q '/usr/local/bin/electrumx_server.py' /etc/systemd/system/electrumx.service 2>/dev/null; then
 	    _info "Updating pre-1.5 systemd configuration to new binary names"
 		sed -i -- 's/_server.py/_server/g' /etc/systemd/system/electrumx.service
 		systemctl daemon-reload
 	fi
 	install_electrumx
-        _info "Installed $($python -m pip freeze | grep -i electrumx)"
+	_info "Installed: $($python -m pip list --format=freeze 2>/dev/null | grep -iE '^(e-x|electrumx)==' || echo 'unknown distribution')"
 fi

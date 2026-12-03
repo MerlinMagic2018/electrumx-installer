@@ -9,7 +9,7 @@ if which git > /dev/null 2>&1; then
     cd ~/.electrumx-installer/
 else
     which wget > /dev/null 2>&1 && which unzip > /dev/null 2>&1 || { echo "Please install git or wget and unzip" && exit 1 ; }
-    wget https://github.com/bauerj/electrumx-installer/archive/master.zip -O /tmp/electrumx-master.zip
+    wget https://github.com/MerlinMagic2018/electrumx-installer/archive/master.zip -O /tmp/electrumx-master.zip
     unzip /tmp/electrumx-master.zip -d ~/.electrumx-installer
     rm /tmp/electrumx-master.zip
     cd ~/.electrumx-installer/electrumx-installer-master/ 

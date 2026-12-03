@@ -8,6 +8,17 @@ function check_pyrocksdb {
     $python -B -c "import rocksdb"
 }
 
+# Default Python preparation (legacy behaviour): install Python 3.7 and use it.
+# Distributions with a modern system Python override this.
+function prepare_python {
+	python=python3.7
+	install_python37
+	if [[ $($python -V 2>&1) != *"Python 3.7"* ]]; then
+		_error "Unable to install Python 3.7" 4
+	fi
+	USE_VENV=0
+}
+
 function install_electrumx {
 	_DIR=$(pwd)
 	rm -rf "/tmp/electrumx/"
@@ -23,12 +34,28 @@ function install_electrumx {
 		sed -i "s/'plyvel',//" setup.py
 	fi
 	if [ "$python" != "python3" ]; then
-		sed -i "s:usr/bin/env python3:usr/bin/env python3.7:" electrumx_rpc
-		sed -i "s:usr/bin/env python3:usr/bin/env python3.7:" electrumx_server
+		sed -i "s:usr/bin/env python3:usr/bin/env $python:" electrumx_rpc
+		sed -i "s:usr/bin/env python3:usr/bin/env $python:" electrumx_server
 	fi
 	$python -m pip install . --upgrade > /dev/null 2>&1
 	if ! $python -m pip install . --upgrade; then
 		_error "Unable to install electrumx" 7
+	fi
+	# Newer ElectrumX releases ship the database backend as an optional extra
+	# instead of a hard dependency, so the plain install above is not enough.
+	if [ $USE_ROCKSDB == 0 ]; then
+		if ! $python -c "import plyvel" > /dev/null 2>&1; then
+			_status "Installing the leveldb backend (plyvel)"
+			$python -m pip install "$(pwd)[leveldb]" > /dev/null 2>&1 \
+				|| _error "Could not install the leveldb backend (plyvel)" 7
+		fi
+	fi
+	# With a virtualenv the console scripts land in the venv; link them into
+	# /usr/local/bin so the shipped systemd unit keeps working unchanged.
+	if [ "${USE_VENV:-0}" == "1" ]; then
+		for _bin in electrumx_server electrumx_rpc electrumx_compact_history; do
+			[ -x "$(dirname "$python")/$_bin" ] && ln -sf "$(dirname "$python")/$_bin" "/usr/local/bin/$_bin"
+		done
 	fi
 	cd $_DIR
 }
